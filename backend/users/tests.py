@@ -184,3 +184,59 @@ class AuthAPITest(APITestCase):
             refresh_response.status_code,
             status.HTTP_401_UNAUTHORIZED
         )
+
+    # 프로필 수정 성공
+    def test_me_profile_update_success(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.patch(
+            self.me_url,
+            {
+                "nickname": "updateduser",
+                "profile_image_url": "https://example.com/profile.png"
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["data"]["nickname"], "updateduser")
+        self.assertEqual(
+            response.data["data"]["profile_image_url"],
+            "https://example.com/profile.png"
+        )
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.nickname, "updateduser")
+
+    # 수정 불가능한 필드 변경 차단
+    def test_me_profile_update_immutable_field(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.patch(
+            self.me_url,
+            {"email": "changed@example.com"},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, self.email)
+
+    # Access Token 없이 프로필 수정 차단
+    def test_me_profile_update_without_access_token(self):
+        response = self.client.patch(
+            self.me_url,
+            {"nickname": "updateduser"},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

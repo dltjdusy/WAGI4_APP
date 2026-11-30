@@ -18,7 +18,8 @@ from .models import User, RefreshToken as StoredRefreshToken
 from .serializers import (
     SignupSerializer,
     LoginSerializer,
-    UserProfileSerializer
+    UserProfileSerializer,
+    UserProfileUpdateSerializer
 )
 
 # Refresh Token 검증 및 DB 조회
@@ -325,6 +326,7 @@ class MeView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    # 내 프로필 조회
     def get(self, request):
 
         serializer = UserProfileSerializer(request.user)
@@ -334,6 +336,29 @@ class MeView(APIView):
                 "status": 200,
                 "message": "내 프로필 조회에 성공했습니다.",
                 "data": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+    # 내 프로필 수정
+    def patch(self, request):
+
+        serializer = UserProfileUpdateSerializer(
+            request.user,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        response_serializer = UserProfileSerializer(request.user)
+
+        return Response(
+            {
+                "status": 200,
+                "message": "내 프로필 수정에 성공했습니다.",
+                "data": response_serializer.data
             },
             status=status.HTTP_200_OK
         )
