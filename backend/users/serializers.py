@@ -65,3 +65,43 @@ class LoginSerializer(serializers.Serializer):
         attrs["user"] = user
 
         return attrs
+
+# 내 프로필 조회 데이터
+class UserProfileSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = [
+            "user_id",
+            "email",
+            "nickname",
+            "profile_image_url",
+            "created_at",
+            "updated_at"
+        ]
+        read_only_fields = fields
+
+# 내 프로필 수정 데이터 검증
+class UserProfileUpdateSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = ["nickname", "profile_image_url"]
+
+    def validate(self, attrs):
+        # 수정할 수 없는 필드가 포함되었는지 확인
+        invalid_fields = set(self.initial_data.keys()) - set(self.fields.keys())
+
+        if invalid_fields:
+            raise serializers.ValidationError({
+                field: "수정할 수 없는 필드입니다."
+                for field in invalid_fields
+            })
+
+        # 수정할 데이터가 없는 경우
+        if not attrs:
+            raise serializers.ValidationError(
+                "수정할 정보를 하나 이상 입력해야 합니다."
+            )
+
+        return attrs
