@@ -306,7 +306,9 @@ class AuthAPITest(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
+        self.assertEqual(response.data["status"], 400)
+        self.assertEqual(response.data["message"], "입력값이 올바르지 않습니다.")
+        self.assertIn("new_password", response.data["data"])
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(self.password))
 
@@ -342,3 +344,15 @@ class AuthAPITest(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data["data"])
+
+    # 인증되지 않은 요청의 공통 오류 응답 확인
+    def test_unauthenticated_response_format(self):
+        response = self.client.get(self.me_url)
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.data["status"], 401)
+        self.assertEqual(
+            response.data["message"],
+            "인증이 필요하거나 인증 정보가 유효하지 않습니다."
+        )
+        self.assertEqual(response.data["data"], {})
