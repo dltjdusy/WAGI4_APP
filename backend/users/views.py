@@ -19,7 +19,8 @@ from .serializers import (
     SignupSerializer,
     LoginSerializer,
     UserProfileSerializer,
-    UserProfileUpdateSerializer
+    UserProfileUpdateSerializer,
+    PasswordChangeSerializer
 )
 
 # Refresh Token 검증 및 DB 조회
@@ -359,6 +360,35 @@ class MeView(APIView):
                 "status": 200,
                 "message": "내 프로필 수정에 성공했습니다.",
                 "data": response_serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+# 비밀번호 변경 API
+class PasswordChangeView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+
+        serializer = PasswordChangeSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        # 새 비밀번호 저장
+        request.user.set_password(
+            serializer.validated_data["new_password"]
+        )
+        request.user.save(update_fields=["password"])
+
+        return Response(
+            {
+                "status": 200,
+                "message": "비밀번호 변경에 성공했습니다.",
+                "data": {}
             },
             status=status.HTTP_200_OK
         )

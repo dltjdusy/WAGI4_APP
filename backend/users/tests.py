@@ -27,6 +27,7 @@ class AuthAPITest(APITestCase):
         self.logout_url = "/api/v1/auth/logout"
         self.refresh_url = "/api/v1/auth/refresh"
         self.me_url = "/api/v1/users/me"
+        self.password_change_url = "/api/v1/users/me/password"
 
     def login(self):
         response = self.client.post(
@@ -240,3 +241,104 @@ class AuthAPITest(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    # 비밀번호 변경 성공
+    def test_password_change_success(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        new_password = "New!River#7391Mountain"
+
+        response = self.client.patch(
+            self.password_change_url,
+            {
+                "current_password": self.password,
+                "new_password": new_password
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new_password))
+
+    # 기존 비밀번호가 틀린 경우
+    def test_password_change_wrong_current_password(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.patch(
+            self.password_change_url,
+            {
+                "current_password": "Wrong!Password#8392",
+                "new_password": "New!River#7391Mountain"
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.password))
+
+    # 새 비밀번호 유효성 검사 실패
+    def test_password_change_invalid_new_password(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.patch(
+            self.password_change_url,
+            {
+                "current_password": self.password,
+                "new_password": "123"
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.password))
+
+    # 변경된 비밀번호로 로그인
+    def test_login_with_changed_password(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        new_password = "New!River#7391Mountain"
+
+        self.client.patch(
+            self.password_change_url,
+            {
+                "current_password": self.password,
+                "new_password": new_password
+            },
+            format="json"
+        )
+
+        self.client.credentials()
+
+        response = self.client.post(
+            self.login_url,
+            {
+                "email": self.email,
+                "password": new_password
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data["data"])

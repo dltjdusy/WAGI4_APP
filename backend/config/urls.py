@@ -16,11 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from users.views import MeView
+from users.views import MeView, PasswordChangeView
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/auth/', include('users.urls')),
     path('api/v1/users/me', MeView.as_view(), name='user_me'),
+    path('api/v1/users/me/password', PasswordChangeView.as_view(), name='password_change'),
 ]
