@@ -10,6 +10,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+from config.responses import success_response
+
 from rest_framework_simplejwt.tokens import RefreshToken as JWTRefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
@@ -103,20 +105,16 @@ class SignupView(APIView):
 
         user = serializer.save()
 
-        return Response(
-            {
-                "status": 201,
-                "message": "회원가입이 완료되었습니다.",
-                "data": {
-                    "user_id": user.user_id,
-                    "email": user.email,
-                    "nickname": user.nickname,
-                    "created_at": user.created_at.isoformat()
-                }
+        return success_response(
+            message="회원가입이 완료되었습니다.",
+            data={
+                "user_id": user.user_id,
+                "email": user.email,
+                "nickname": user.nickname,
+                "created_at": user.created_at.isoformat()
             },
-            status=status.HTTP_201_CREATED
+            status_code=status.HTTP_201_CREATED
         )
-
 
 # 로그인 API
 class LoginView(APIView):
@@ -179,19 +177,15 @@ class LoginView(APIView):
                 expires_at=expires_at
             )
 
-        return Response(
-            {
-                "status": 200,
-                "message": "로그인에 성공했습니다.",
-                "data": {
-                    "user_id": user.user_id,
-                    "email": user.email,
-                    "nickname": user.nickname,
-                    "access": str(access),
-                    "refresh": refresh_token
-                }
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="로그인에 성공했습니다.",
+            data={
+                "user_id": user.user_id,
+                "email": user.email,
+                "nickname": user.nickname,
+                "access": str(access),
+                "refresh": refresh_token
+            }
         )
 
 
@@ -234,13 +228,8 @@ class LogoutView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        return Response(
-            {
-                "status": 200,
-                "message": "로그아웃에 성공했습니다.",
-                "data": {}
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="로그아웃에 성공했습니다."
         )
 
 
@@ -310,16 +299,12 @@ class TokenRefreshView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        return Response(
-            {
-                "status": 200,
-                "message": "토큰이 재발급되었습니다.",
-                "data": {
-                    "access": str(new_access),
-                    "refresh": new_refresh_token
-                }
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="토큰이 재발급되었습니다.",
+            data={
+                "access": str(new_access),
+                "refresh": new_refresh_token
+            }
         )
 
 # 내 프로필 조회 API
@@ -332,13 +317,9 @@ class MeView(APIView):
 
         serializer = UserProfileSerializer(request.user)
 
-        return Response(
-            {
-                "status": 200,
-                "message": "내 프로필 조회에 성공했습니다.",
-                "data": serializer.data
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="내 프로필 조회에 성공했습니다.",
+            data=serializer.data
         )
 
     # 내 프로필 수정
@@ -355,13 +336,9 @@ class MeView(APIView):
 
         response_serializer = UserProfileSerializer(request.user)
 
-        return Response(
-            {
-                "status": 200,
-                "message": "내 프로필 수정에 성공했습니다.",
-                "data": response_serializer.data
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="내 프로필 수정에 성공했습니다.",
+            data=response_serializer.data
         )
 
     # 회원 탈퇴
@@ -380,13 +357,8 @@ class MeView(APIView):
                 revoked_at__isnull=True
             ).update(revoked_at=now)
 
-        return Response(
-            {
-                "status": 200,
-                "message": "회원 탈퇴가 완료되었습니다.",
-                "data": {}
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="회원 탈퇴가 완료되었습니다."
         )
 
 # 비밀번호 변경 API
@@ -409,11 +381,6 @@ class PasswordChangeView(APIView):
         )
         request.user.save(update_fields=["password"])
 
-        return Response(
-            {
-                "status": 200,
-                "message": "비밀번호 변경에 성공했습니다.",
-                "data": {}
-            },
-            status=status.HTTP_200_OK
+        return success_response(
+            message="비밀번호 변경에 성공했습니다."
         )
