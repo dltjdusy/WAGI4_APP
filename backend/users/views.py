@@ -364,6 +364,31 @@ class MeView(APIView):
             status=status.HTTP_200_OK
         )
 
+    # 회원 탈퇴
+    def delete(self, request):
+
+        now = timezone.now()
+
+        with transaction.atomic():
+            # 탈퇴 시각 기록 (Soft Delete)
+            request.user.deleted_at = now
+            request.user.save(update_fields=["deleted_at", "updated_at"])
+
+            # 해당 사용자의 미폐기 Refresh Token 전체 폐기
+            StoredRefreshToken.objects.filter(
+                user=request.user,
+                revoked_at__isnull=True
+            ).update(revoked_at=now)
+
+        return Response(
+            {
+                "status": 200,
+                "message": "회원 탈퇴가 완료되었습니다.",
+                "data": {}
+            },
+            status=status.HTTP_200_OK
+        )
+
 # 비밀번호 변경 API
 class PasswordChangeView(APIView):
 

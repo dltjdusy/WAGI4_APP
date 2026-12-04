@@ -11,6 +11,73 @@ from .models import User, RefreshToken as StoredRefreshToken
 
 class AuthAPITest(APITestCase):
 
+    # 회원 탈퇴 성공
+    def test_account_deletion_success(self):
+        tokens = self.login()
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.delete(self.me_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.deleted_at)
+
+        self.assertTrue(
+            StoredRefreshToken.objects.filter(
+                user=self.user,
+                revoked_at__isnull=False
+            ).exists()
+        )
+
+    # 탈퇴한 계정의 로그인 차단
+    def test_login_with_deleted_account(self):
+        self.user.deleted_at = timezone.now()
+        self.user.save(update_fields=["deleted_at"])
+
+        response = self.client.post(
+            self.login_url,
+            {
+                "email": self.email,
+                "password": self.password
+            },
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    # 탈퇴한 계정의 Access Token 인증 차단
+    def test_access_token_blocked_after_account_deletion(self):
+        tokens = self.login()
+
+        self.user.deleted_at = timezone.now()
+        self.user.save(update_fields=["deleted_at"])
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+
+        response = self.client.get(self.me_url)
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    # 탈퇴한 계정의 Refresh Token 재사용 차단
+    def test_refresh_token_blocked_after_account_deletion(self):
+        tokens = self.login()
+
+        self.user.deleted_at = timezone.now()
+        self.user.save(update_fields=["deleted_at"])
+
+        response = self.client.post(
+            self.refresh_url,
+            {"refresh": tokens["refresh"]},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
     def setUp(self):
         self.email = "testuser@example.com"
         self.password = "Zebra!River#4829Cloud"
