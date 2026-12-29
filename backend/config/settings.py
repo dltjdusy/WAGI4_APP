@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'violations',
     'users.apps.UsersConfig',
+    'groups',
+
 ]
 
 AUTH_USER_MODEL = "users.User"
