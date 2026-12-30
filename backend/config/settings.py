@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'violations',
     'users.apps.UsersConfig',
     'groups',
+    'settlements',
 
 ]
 
